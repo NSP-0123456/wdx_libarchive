@@ -1,0 +1,231 @@
+; ===========================================================================
+; wdx_libarchive.ini.sample
+;
+; Copy or rename this file to  wdx_libarchive.ini  next to the plugin
+; (wdx_libarchive.wdx / .wdx64) and restart Total Commander to apply changes.
+;
+; This file is NOT required: without it the plugin uses the built-in defaults
+; (the same 11 extract fields listed below). The plugin never writes this file.
+;
+; Values are read once when the plugin loads. Editing the INI therefore needs
+; a plugin reload or a Total Commander restart.
+; ===========================================================================
+
+
+[Limits]
+; Bytes read from one archive entry when a text extractor needs its content.
+; Hard maximum: 16777216 (16 MiB). Default: 1048576 (1 MiB).
+MaxEntryBytes=1048576
+
+; Total bytes that may be read for extraction during one archive scan.
+; Default: 33554432 (32 MiB).
+MaxTotalExtractBytes=33554432
+
+; Stop scanning after this many milliseconds; the "Scan complete" column then
+; reports No instead of failing. Default: 15000.
+ScanTimeoutMs=15000
+
+; Maximum number of entries inspected per archive (protects against hostile
+; archives). Default: 500000.
+MaxEntries=500000
+
+; Per-file result cache, keyed by path + modification time + size.
+; Number of file versions kept in memory. Default: 65536 (64K).
+; Increase for very large trees; entries are evicted least-recently-used first.
+CacheEntries=65536
+
+; Evict cached results that have not been requested for this many seconds.
+; 0 disables time-based eviction. Default: 3600 (1 hour).
+CacheEvictSeconds=3600
+
+; Soft memory budget for cached results, in MiB. 0 = unlimited.
+; Default: 256. The newest entry is kept even if it alone exceeds the budget.
+CacheMaxMB=256
+
+; Largest prefix of an entry handed to a Regex extractor. Default: 65536.
+MaxRegexBytes=65536
+
+
+[Rules]
+; Pattern rules over entry names. Each rule adds one column.
+;
+; Numbering: Count=N enables rules 1..N. Every enabled rule needs
+; Name, Pattern, Kind and Type. Rules with a missing Name or Pattern are
+; skipped. Fulltext rules are shown after all normal columns automatically.
+;
+; Pattern matching is case-insensitive. Supported wildcards:
+;   *   any sequence of characters (also matches '/')
+;   ?   exactly one character
+;   |   separates alternative patterns:  *.jar|*.war|*.ear
+;
+; Kind and the type it normally expects:
+;   Contains   boolean   at least one entry matches
+;   Count      numeric   number of matching entries
+;   TotalSize  numeric   sum of uncompressed sizes of matching entries
+;   Newest     datetime  newest modification time among matching entries
+;   EntryList  fulltext  newline-separated matching paths (searchable text)
+;   FirstName  string    first matching path
+;
+; Type values: boolean | numeric | numeric32 | float | datetime | string |
+;              fulltext
+;
+; Examples (uncomment and set Count accordingly):
+;
+; Count=3
+; 1_Name=Has EXE
+; 1_Pattern=*.exe
+; 1_Kind=Contains
+; 1_Type=boolean
+;
+; 2_Name=Vendor DLLs
+; 2_Pattern=vendor/*.dll
+; 2_Kind=Count
+; 2_Type=numeric
+;
+; 3_Name=Largest log size
+; 3_Pattern=*.log|logs/*.log
+; 3_Kind=TotalSize
+; 3_Type=numeric
+;
+; 4_Name=Newest entry
+; 4_Pattern=*
+; 4_Kind=Newest
+; 4_Type=datetime
+;
+; 5_Name=Embedded jars
+; 5_Pattern=BOOT-INF/lib/*.jar|WEB-INF/lib/*.jar
+; 5_Kind=EntryList
+; 5_Type=fulltext
+
+; No pattern rules by default.
+Count=0
+
+
+[Extract]
+; Extraction rules. Each rule adds one column.
+;
+; Numbering: Count=N enables rules 1..N. Every rule needs Name, Method and
+; Type, plus a selector:
+;   Entry=NAME          exact entry path, case-sensitive
+;   EntryPattern=GLOB   case-insensitive glob with '|' alternatives
+;
+; Methods:
+;   ManifestKey        value of Key= in META-INF/MANIFEST.MF (main section)
+;   ManifestList       that value split into items, joined with ", " for text
+;   ManifestListCount  number of items in that list
+;   PropertiesKey      value of Key= in a Java .properties file
+;   Regex              capture group 1 (or whole match) of Key= applied to text
+;   EntryCount         number of matching entries (no content read)
+;   EntrySize          total uncompressed size of matching entries
+;   EntryNewest        newest modification time among matching entries
+;   EntryList          newline-separated matching paths (fulltext)
+;   FirstName          first matching path
+;
+; Optional keys:
+;   Separator=space|comma|semicolon|newline|tab|<single character>
+;                      for ManifestList / ManifestListCount (default: space)
+;   StripParameters=1  drop ";version=..." attributes (OSGi headers)
+;   IgnoreCase=1       case-insensitive Regex (default: case-sensitive)
+;
+; Type values are the same as for rules. Text methods (ManifestKey,
+; ManifestList, ManifestListCount, PropertiesKey, Regex) read the entry,
+; bounded by MaxEntryBytes and MaxRegexBytes above. Entry-based methods only
+; inspect archive headers.
+
+Count=11
+
+; --- JAR / Spring Boot ------------------------------------------------
+1_Name=JAR Main Class
+1_Entry=META-INF/MANIFEST.MF
+1_Method=ManifestKey
+1_Key=Main-Class
+1_Type=string
+
+2_Name=JAR Start Class
+2_Entry=META-INF/MANIFEST.MF
+2_Method=ManifestKey
+2_Key=Start-Class
+2_Type=string
+
+3_Name=JAR Version
+3_Entry=META-INF/MANIFEST.MF
+3_Method=ManifestKey
+3_Key=Implementation-Version
+3_Type=string
+
+4_Name=JAR Class-Path
+4_Entry=META-INF/MANIFEST.MF
+4_Method=ManifestList
+4_Key=Class-Path
+4_Separator=space
+4_Type=string
+
+5_Name=JAR Class-Path Count
+5_Entry=META-INF/MANIFEST.MF
+5_Method=ManifestListCount
+5_Key=Class-Path
+5_Separator=space
+5_Type=numeric
+
+6_Name=Embedded Libs Count
+6_EntryPattern=BOOT-INF/lib/*.jar|WEB-INF/lib/*.jar|lib/*.jar
+6_Method=EntryCount
+6_Type=numeric
+
+7_Name=Embedded Libs
+7_EntryPattern=BOOT-INF/lib/*.jar|WEB-INF/lib/*.jar|lib/*.jar
+7_Method=EntryList
+7_Type=fulltext
+
+; --- OSGi bundle manifest --------------------------------------------
+8_Name=OSGi Import Count
+8_Entry=META-INF/MANIFEST.MF
+8_Method=ManifestListCount
+8_Key=Import-Package
+8_Separator=comma
+8_StripParameters=1
+8_Type=numeric
+
+9_Name=OSGi Import
+9_Entry=META-INF/MANIFEST.MF
+9_Method=ManifestList
+9_Key=Import-Package
+9_Separator=comma
+9_StripParameters=1
+9_Type=fulltext
+
+10_Name=OSGi Require Count
+10_Entry=META-INF/MANIFEST.MF
+10_Method=ManifestListCount
+10_Key=Require-Bundle
+10_Separator=comma
+10_StripParameters=1
+10_Type=numeric
+
+11_Name=OSGi Require
+11_Entry=META-INF/MANIFEST.MF
+11_Method=ManifestList
+11_Key=Require-Bundle
+11_Separator=comma
+11_StripParameters=1
+11_Type=fulltext
+
+; --- More examples (adjust Count to enable) --------------------------
+;
+; 12_Name=Pom artifactId
+; 12_EntryPattern=META-INF/maven/*/*/pom.properties
+; 12_Method=PropertiesKey
+; 12_Key=artifactId
+; 12_Type=string
+;
+; 13_Name=Nested license file
+; 13_EntryPattern=**/LICENSE*|**/COPYING*
+; 13_Method=FirstName
+; 13_Type=string
+;
+; 14_Name=Bundle-Version via regex
+; 14_Entry=META-INF/MANIFEST.MF
+; 14_Method=Regex
+; 14_Key=^Bundle-Version:\s*(\S+)
+; 14_IgnoreCase=1
+; 14_Type=string
