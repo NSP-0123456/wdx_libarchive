@@ -6,21 +6,25 @@ sizes, dates, encryption, per-archive pattern rules, text extracted from
 selected entries (JAR manifests, OSGi headers, …), a "Guess" column that tells
 whether a file is an archive at all, and ZPAQ support.
 
-It is shipped for **both** architectures:
+It is shipped for **both** architectures. The universal install keeps both
+binaries in one plugin folder and puts the architecture-specific DLLs in
+`64\` / `32\` subfolders, so one installation serves both:
 
 ```
-64\wdx_libarchive.wdx64   loaded by TOTALCMD64.EXE
-32\wdx_libarchive.wdx     loaded by TOTALCMD.EXE
+<Total Commander>\plugins\wdx\wdx_libarchive\
+    wdx_libarchive.wdx64              loaded by TOTALCMD64.EXE
+    wdx_libarchive.wdx                loaded by TOTALCMD.EXE
+    64\archive.dll + codec DLLs       used by the 64-bit plugin
+    32\archive.dll + codec DLLs       used by the 32-bit plugin
 ```
 
-The two versions cannot share one folder because `archive.dll` is
-architecture-specific, and the plugin always loads the `archive.dll` sitting
-next to itself. Install them into two plugin subfolders:
+Total Commander 64-bit automatically loads the `.wdx64` sibling of the
+registered `.wdx`; the plugin loads `64\archive.dll` or `32\archive.dll` next
+to itself. Register only `wdx_libarchive.wdx`.
 
-```
-<Total Commander>\plugins\wdx\wdx_libarchive64\
-<Total Commander>\plugins\wdx\wdx_libarchive32\
-```
+A single-architecture install may instead use `wdx_libarchive64\` or
+`wdx_libarchive32\` with the DLLs beside the plugin. Both layouts are
+supported and updated in place.
 
 The INI (`wdx_libarchive.ini`) is optional and is **never shipped active**:
 the packages contain `wdx_libarchive.ini.sample` only. Without an active INI
@@ -56,7 +60,7 @@ wdx_libarchive.zip
 |-- 64\                           archive.dll + codec DLLs (x64)
 |-- 32\                           archive.dll + codec DLLs (Win32)
 |-- licenses\                     third-party license texts
-|-- scripts\install.ps1           optional separate-folder installer / updater
+|-- scripts\install.ps1           optional combined / single-arch installer
 |-- wdx_libarchive.ini.sample     optional configuration template
 |-- wdx_libarchive.version        version marker used by -Update
 |-- update.json                   update source (GitHub repository)
@@ -66,7 +70,13 @@ wdx_libarchive.zip
 
 ---
 
-## Option 2: install script (separate plugin folders)
+## Option 2: install script (combined or single-arch folders)
+
+`-Architecture Both` is the default and installs the combined layout in
+`plugins\wdx\wdx_libarchive\`: both plugin binaries at the root and the DLLs in
+`64\` / `32\`. `-Architecture 32` or `64` installs one bitness into
+`wdx_libarchive32\` / `wdx_libarchive64\` with its DLLs beside the plugin. An
+existing installation keeps its layout and is updated in place.
 
 Extract the release ZIP anywhere and run, from its root (the script also works
 in a source tree, where it uses `stage\64` / `stage\32`):
@@ -97,17 +107,20 @@ powershell -ExecutionPolicy Bypass -File scripts\install.ps1 -ForceIni
 powershell -ExecutionPolicy Bypass -File scripts\install.ps1 -DryRun
 ```
 
-The script copies the plugin, `wdx_libarchive.ini.sample`, every required DLL,
-`THIRD-PARTY-NOTICES.md` and `licenses\` into each plugin folder, and verifies
-the PE architecture of every binary. It does not create an active
+The script copies the plugin(s), `wdx_libarchive.ini.sample`, every required
+DLL, `THIRD-PARTY-NOTICES.md` and `licenses\` into the destination folder(s),
+and verifies the PE architecture of every binary. It does not create an active
 `wdx_libarchive.ini` unless `-ForceIni` is given, so user edits are never
 clobbered.
 
 Then register the plugin:
 
 1. Total Commander → **Configuration → Options → Plugins → Content plugins**.
-2. **Add**, choose `...\wdx_libarchive64\wdx_libarchive.wdx64` (or the 32-bit
-   one in `wdx_libarchive32\wdx_libarchive.wdx`).
+2. **Add**:
+   - combined layout: choose `...\wdx_libarchive\wdx_libarchive.wdx` — TC64
+     loads the `.wdx64` sibling from the same folder;
+   - single-arch layout: choose the `.wdx64` or `.wdx` inside
+     `wdx_libarchive64\` or `wdx_libarchive32\`.
 3. In a file panel: **Show → Custom columns view → Configure**, and add any
    field (for example `Guess`, `Format`, `Total size`, `JAR Main Class`).
 
@@ -119,9 +132,15 @@ Either copy the whole content of the universal ZIP into
 `plugins\wdx\wdx_libarchive\` (the plugin finds `64\archive.dll` or
 `32\archive.dll` automatically), or use the separate-folder layout: copy
 `stage\64\*` into `plugins\wdx\wdx_libarchive64\` and/or `stage\32\*` into
-`plugins\wdx\wdx_libarchive32\`. Register the `.wdx64`/`.wdx` file as above.
+`plugins\wdx\wdx_libarchive32\`.
 
-In the separate-folder layout each folder contains:
+In the universal layout, register **only** `wdx_libarchive.wdx`: 64-bit Total
+Commander automatically loads the `wdx_libarchive.wdx64` sibling from the same
+folder, so one entry serves both 32-bit and 64-bit TC. In the separate-folder
+layout, register the `.wdx64` or `.wdx` binary inside each folder.
+
+In a single-architecture folder (and in each `64\` / `32\` subfolder of the
+combined layout) the DLL set is:
 
 | File | Purpose |
 |---|---|
@@ -182,9 +201,10 @@ How a decision is made:
 - Nothing is downgraded: an installed version equal to or newer than the
   release means "already installed" and the script exits 0 without touching the
   files.
-- An existing pluginst universal layout (`plugins\wdx\wdx_libarchive`) is
-  detected and updated in place; no duplicate `wdx_libarchive64` /
-  `wdx_libarchive32` folders are created.
+- A fresh `-Architecture Both` install uses the combined
+  `plugins\wdx\wdx_libarchive` layout. An existing combined or separate
+  installation is detected and updated in place; no duplicate or differently
+  laid-out folders are created.
 - An active `wdx_libarchive.ini` is preserved; only the sample is refreshed.
 - The GitHub asset's size and, when GitHub provides one, its `sha256:` digest
   are verified before extraction. `-UpdateUrl` (a direct URL, ZIP or folder) is
@@ -252,13 +272,14 @@ The bitness must match the plugin folder (x64 DLLs in `64\`, x86 DLLs in
 
 ## Updating libarchive without rebuilding the plugin
 
-`archive.dll` is delay-loaded from the plugin folder. Replace it with a newer
-**3.x** build (same architecture) and restart Total Commander — the
-`Libarchive version` column shows the runtime version. Keep the codec DLLs.
-A 4.x ABI break would require rebuilding the plugin, but not the other DLLs.
+`archive.dll` is delay-loaded from the plugin folder, or from its `64\` / `32\`
+subfolder in a combined install. Replace it with a newer **3.x** build of the
+same architecture and restart Total Commander — the `Libarchive version`
+column shows the runtime version. Keep the codec DLLs. A 4.x ABI break would
+require rebuilding the plugin, but not the other DLLs.
 
-Do not mix 32-bit and 64-bit DLLs, and do not put both plugin versions in the
-same folder.
+Do not mix bitnesses: in the combined layout keep the 64-bit DLLs in `64\` and
+the 32-bit DLLs in `32\`.
 
 ---
 
@@ -266,8 +287,8 @@ same folder.
 
 1. Close Total Commander.
 2. Remove the plugin in **Configuration → Options → Plugins → Content plugins**.
-3. Delete the plugin folder: `wdx_libarchive64` / `wdx_libarchive32` (install
-   script) or `wdx_libarchive` (automatic ZIP install).
+3. Delete the plugin folder: `wdx_libarchive` (combined or ZIP install) or
+   `wdx_libarchive64` / `wdx_libarchive32` (single-architecture install).
 
 The plugin never writes to archives, never extracts to disk and never executes
 archive content; removing the folders leaves no other traces.
