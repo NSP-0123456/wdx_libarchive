@@ -5,10 +5,14 @@
 ; (wdx_libarchive.wdx / .wdx64) and restart Total Commander to apply changes.
 ;
 ; This file is NOT required: without it the plugin uses the built-in defaults
-; (the same 11 extract fields listed below). The plugin never writes this file.
+; (the same 12 extract fields listed below). The plugin never writes this file.
 ;
 ; Values are read once when the plugin loads. Editing the INI therefore needs
 ; a plugin reload or a Total Commander restart.
+;
+; Lines starting with ';' are comments. For ordinary values a trailing
+; " ; comment" after whitespace is removed as well; expression values
+; (Pattern, RegexPattern, EntryPattern, Regex, Filter) keep ';' unchanged.
 ; ===========================================================================
 
 
@@ -50,13 +54,31 @@ MaxRegexBytes=65536
 ; Pattern rules over entry names. Each rule adds one column.
 ;
 ; Numbering: Count=N enables rules 1..N. Every enabled rule needs
-; Name, Pattern, Kind and Type. Rules with a missing Name or Pattern are
-; skipped. Fulltext rules are shown after all normal columns automatically.
+; Name, Kind and Type, plus a selector: Pattern= (glob) or RegexPattern=
+; (regular expression). A rule with neither selector is skipped, as is a rule
+; without a Name. Fulltext rules are shown after all normal columns
+; automatically.
 ;
 ; Pattern matching is case-insensitive. Supported wildcards:
 ;   *   any sequence of characters (also matches '/')
 ;   ?   exactly one character
 ;   |   separates alternative patterns:  *.jar|*.war|*.ear
+;
+; A selector must match the WHOLE entry path:  pluginst.inf  matches only an
+; entry at the archive root; use  */pluginst.inf  or  **/pluginst.inf  for
+; nested ones. (A '*' already spans '/', so both forms behave the same.)
+;
+; RegexPattern=EXPR matches the whole entry path with an ECMAScript regular
+; expression, the same dialect as the Regex extract method:
+;   - Use ".*" at an open end for partial matching: .*\.log
+;   - It is ONE expression: '|' is regex alternation, not a separator.
+;     Write  .*\.(jar|war|ear)  instead of   *.jar|*.war|*.ear
+;   - Matching is case-insensitive, like Pattern=. Set IgnoreCase=0 to make
+;     the expression case-sensitive.
+;   - When a rule has both Pattern= and RegexPattern=, an entry matches when
+;     either selector matches.
+;   - An invalid expression never matches; the rule keeps working through
+;     Pattern= if one is also present.
 ;
 ; Kind and the type it normally expects:
 ;   Contains   boolean   at least one entry matches
@@ -96,6 +118,16 @@ MaxRegexBytes=65536
 ; 5_Pattern=BOOT-INF/lib/*.jar|WEB-INF/lib/*.jar
 ; 5_Kind=EntryList
 ; 5_Type=fulltext
+;
+; 6_Name=HAS TC plugin
+; 6_RegexPattern=.*\.w[dflc]x(64)?
+; 6_Kind=Contains
+; 6_Type=boolean
+;
+; 7_Name=TC AutoInstall
+; 7_Pattern=pluginst.inf
+; 7_Kind=Contains
+; 7_Type=boolean
 
 ; No pattern rules by default.
 Count=0
@@ -103,6 +135,11 @@ Count=0
 
 [Extract]
 ; Extraction rules. Each rule adds one column.
+;
+; This section is authoritative when it is present: Count=N enables rules
+; 1..N, and Count=0 removes every extract column (including the built-in
+; JAR/OSGi ones). If the section is absent, the built-in twelve columns stay
+; active, so an INI that only changes [Limits] or [Rules] keeps them.
 ;
 ; Numbering: Count=N enables rules 1..N. Every rule needs Name, Method and
 ; Type, plus a selector:
@@ -120,19 +157,42 @@ Count=0
 ;   EntryNewest        newest modification time among matching entries
 ;   EntryList          newline-separated matching paths (fulltext)
 ;   FirstName          first matching path
+;   ClassVersion       Java class file version of the first valid *.class
+;                      entry: major version - 44 (Java 8 = 52 -> 8,
+;                      Java 17 = 61 -> 17, Java 21 = 65 -> 21). When the
+;                      archive has no valid class, the main MANIFEST.MF is
+;                      used instead: Build-Jdk-Spec, then Created-By
+;                      ("17.0.9" -> 17, "1.8.0_202" -> 8). A class header
+;                      always wins over the manifest.
 ;
 ; Optional keys:
 ;   Separator=space|comma|semicolon|newline|tab|<single character>
 ;                      for ManifestList / ManifestListCount (default: space)
 ;   StripParameters=1  drop ";version=..." attributes (OSGi headers)
 ;   IgnoreCase=1       case-insensitive Regex (default: case-sensitive)
+;   Filter=CLAUSE...   archive-level gate. The rule only runs when the file
+;                      itself matches every clause; clauses are separated by
+;                      whitespace or ';':
+;                        ext:jar|war        extension after the last dot
+;                        format:zip|tar     archive format token
+;                      format: matches the base token (zip, tar, 7z, rar,
+;                      rar5, iso, cab, lha, xar, warc, cpio, ar, mtree, shar,
+;                      raw, empty; zpaq for ZPAQ, rar for the RAR4 fallback)
+;                      or the full token including filters (tar+gzip). For a
+;                      compressed single file the token is the outer filter
+;                      (gzip, xz, zstd, ...). Values within one clause are
+;                      alternatives; different clauses are ANDed.
+;                      A rule with a Filter= never reads entry content for a
+;                      non-matching file, and entry-based methods ignore their
+;                      entries there too.
 ;
-; Type values are the same as for rules. Text methods (ManifestKey,
+; Type values are the same as for rules. Content methods (ManifestKey,
 ; ManifestList, ManifestListCount, PropertiesKey, Regex) read the entry,
-; bounded by MaxEntryBytes and MaxRegexBytes above. Entry-based methods only
-; inspect archive headers.
+; bounded by MaxEntryBytes and MaxRegexBytes above. ClassVersion reads only
+; the 8-byte class header, plus the MANIFEST.MF text for its fallback.
+; Entry-based methods only inspect archive headers.
 
-Count=11
+Count=12
 
 ; --- JAR / Spring Boot ------------------------------------------------
 1_Name=JAR Main Class
@@ -210,22 +270,36 @@ Count=11
 11_StripParameters=1
 11_Type=fulltext
 
+; --- Java class file version -----------------------------------------
+; Only a .jar that libarchive recognizes as ZIP is read; a .class entry in
+; any other archive (or a text file renamed to .jar) costs no decompression.
+12_Name=Java Version
+12_EntryPattern=*.class
+12_Method=ClassVersion
+12_Filter=ext:jar format:zip
+12_Type=numeric
+
 ; --- More examples (adjust Count to enable) --------------------------
 ;
-; 12_Name=Pom artifactId
-; 12_EntryPattern=META-INF/maven/*/*/pom.properties
-; 12_Method=PropertiesKey
-; 12_Key=artifactId
-; 12_Type=string
-;
-; 13_Name=Nested license file
-; 13_EntryPattern=**/LICENSE*|**/COPYING*
-; 13_Method=FirstName
+; 13_Name=Pom artifactId
+; 13_EntryPattern=META-INF/maven/*/*/pom.properties
+; 13_Method=PropertiesKey
+; 13_Key=artifactId
 ; 13_Type=string
 ;
-; 14_Name=Bundle-Version via regex
-; 14_Entry=META-INF/MANIFEST.MF
-; 14_Method=Regex
-; 14_Key=^Bundle-Version:\s*(\S+)
-; 14_IgnoreCase=1
+; 14_Name=Nested license file
+; 14_EntryPattern=**/LICENSE*|**/COPYING*
+; 14_Method=FirstName
 ; 14_Type=string
+;
+; 15_Name=Bundle-Version via regex
+; 15_Entry=META-INF/MANIFEST.MF
+; 15_Method=Regex
+; 15_Key=^Bundle-Version:\s*(\S+)
+; 15_IgnoreCase=1
+; 15_Type=string
+;
+; 16_Name=Any jar class version (no filter: reads every archive)
+; 16_EntryPattern=*.class
+; 16_Method=ClassVersion
+; 16_Type=numeric

@@ -30,8 +30,10 @@ The INI (`wdx_libarchive.ini`) is optional and is **never shipped active**:
 the packages contain `wdx_libarchive.ini.sample` only. Without an active INI
 the plugin uses the same built-in defaults (core columns plus the 11 JAR/OSGi
 extract fields). To customize, rename/copy the sample to
-`wdx_libarchive.ini` in the plugin folder and restart Total Commander.
-Changing it requires a plugin reload or a Total Commander restart.
+`wdx_libarchive.ini` in the plugin folder and restart Total Commander. An INI
+that only changes `[Limits]` or `[Rules]` keeps those extract fields; an
+`[Extract]` section replaces them, and `Count=0` removes them. Changing the INI
+requires a plugin reload or a Total Commander restart.
 
 ---
 
@@ -64,6 +66,8 @@ wdx_libarchive.zip
 |-- wdx_libarchive.ini.sample     optional configuration template
 |-- wdx_libarchive.version        version marker used by -Update
 |-- update.json                   update source (GitHub repository)
+|-- about.txt                     short feature overview
+|-- USER_GUIDE.md
 |-- INSTALL.md
 `-- THIRD-PARTY-NOTICES.md
 ```
@@ -91,10 +95,9 @@ powershell -ExecutionPolicy Bypass -File scripts\install.ps1 -Architecture 64 -T
 # portable/custom plugin root, no Total Commander needed
 powershell -ExecutionPolicy Bypass -File scripts\install.ps1 -Architecture Both -PluginRoot "D:\tc\plugins\wdx"
 
-# copy codec DLLs from a local vcpkg installation instead of the release
-# (archive.dll itself always comes from stage\64 / stage\32, bin\x64 /
-# bin\Win32, or the package's 64\ / 32\ folder, because vcpkg does not
-# install it)
+# copy the DLLs from a local vcpkg installation instead of the release
+# (archive.dll is preferred from stage\64 / stage\32, bin\x64 / bin\Win32 or
+# the package's 64\ / 32\ folder; vcpkg supplies it when none of those has it)
 powershell -ExecutionPolicy Bypass -File scripts\install.ps1 -Source Vcpkg
 
 # allow downloading the official Zstandard / XZ Utils builds if a DLL is absent
@@ -152,8 +155,6 @@ combined layout) the DLL set is:
 | `liblzma.dll` | XZ Utils — xz/lzma |
 | `lz4.dll` | LZ4 |
 | `zstd.dll` | Zstandard |
-| `libxml2.dll` | libxml2 (XAR reading) |
-| `iconv-2.dll` | libiconv (used by libxml2) |
 | `licenses\`, `THIRD-PARTY-NOTICES.md` | license notices |
 
 If a DLL is missing, the plugin keeps working for ZPAQ (built in) but shows
@@ -224,28 +225,26 @@ For the maintainer, publishing an update is:
 ## Dependencies, licenses and download sources
 
 All binaries in `64\` and `32\` are **redistributable**. BSD/MIT/zlib/0BSD
-components require their copyright notice, which is included; `iconv-2.dll`
-is LGPL-2.1 and is shipped unmodified with its license and a source pointer.
+components require their copyright notice, which is included. libarchive's XML
+support uses the system `XmlLite.dll`, so no libxml2/iconv DLLs are needed.
 See `THIRD-PARTY-NOTICES.md` and `licenses\`.
 
 | Runtime file | Project | Version | License | Upstream / download |
 |---|---|---|---|---|
-| `archive.dll` | libarchive | 3.9.0dev | BSD-2 | https://libarchive.org/downloads/ · https://github.com/libarchive/libarchive/releases |
+| `archive.dll` | libarchive | 3.8.9 | BSD-2 | https://libarchive.org/downloads/ · https://github.com/libarchive/libarchive/releases |
 | `libz.dll` | zlib | 1.4 | Zlib | https://zlib.net/ (source) |
 | `bz2.dll` | bzip2 | 1.0.8 | bzip2 | https://sourceware.org/bzip2/ (source) |
 | `liblzma.dll` | XZ Utils | 5.8.5 | 0BSD | https://github.com/tukaani-project/xz/releases/download/v5.8.5/xz-5.8.5-windows.zip |
 | `zstd.dll` | Zstandard | 1.6.0 | BSD-3 | https://github.com/meta/zstd/releases/download/v1.6.0/zstd-v1.6.0-win64.zip (and `-win32.zip`) |
 | `lz4.dll` | LZ4 | 1.11.1 | BSD-2 | https://github.com/lz4/lz4/releases (source; the win64 ZIP contains only `lz4.exe`) |
-| `libxml2.dll` | libxml2 | 2.15.4 | MIT | https://gitlab.gnome.org/GNOME/libxml2/-/releases (source) |
-| `iconv-2.dll` | GNU libiconv | 1.19 | LGPL-2.1+ | https://www.gnu.org/software/libiconv/ (source) |
 
 Only Zstandard and XZ Utils publish ready-made Windows DLLs. For the other
 libraries either use the DLLs bundled in `stage\64` / `stage\32`, or build
 them with [vcpkg](https://vcpkg.io/):
 
 ```powershell
-vcpkg install zlib bzip2 liblzma zstd lz4 libxml2 libiconv --triplet x64-windows
-vcpkg install zlib bzip2 liblzma zstd lz4 libxml2 libiconv --triplet x86-windows
+vcpkg install libarchive --triplet x64-windows
+vcpkg install libarchive --triplet x86-windows
 ```
 
 `scripts\install.ps1 -Source Vcpkg` then copies them from
@@ -262,8 +261,7 @@ The exported C symbols are the same; only the file name matters:
 | `libz.dll` | `zlib.dll` / `zlib1.dll` |
 | `bz2.dll` | `libbz2.dll` / `libbz2-1.dll` |
 | `lz4.dll` | `liblz4.dll` |
-| `iconv-2.dll` | `libiconv-2.dll` |
-| `libxml2.dll`, `liblzma.dll` | same name |
+| `liblzma.dll` | same name |
 
 The bitness must match the plugin folder (x64 DLLs in `64\`, x86 DLLs in
 `32\`); `install.ps1` checks this and warns.

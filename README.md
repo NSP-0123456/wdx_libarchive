@@ -14,7 +14,7 @@ executes archive content. Everything is read in memory.
 
 - Archive formats through libarchive: ZIP/JAR/WAR/APK, 7-Zip, RAR, TAR and its
   compressed variants, gzip/bzip2/xz/lzma/lz4/zstd single files, CAB, ISO,
-  CPIO, RPM, DEB, XAR, WIM and more.
+  CPIO, RPM, DEB, XAR, WARC and more.
 - ZPAQ support built in, including the version-history columns.
 - 64-bit and 32-bit plugin binaries; `archive.dll` is loaded from the plugin
   folder and can be replaced without rebuilding the plugin (libarchive 3.x).
@@ -39,6 +39,8 @@ Alternatively, unpack the ZIP and run:
 powershell -ExecutionPolicy Bypass -File scripts\install.ps1
 ```
 
+See [USER_GUIDE.md](USER_GUIDE.md) for the full column reference, supported
+formats, custom-column recipes and DLL update instructions.
 See [INSTALL.md](INSTALL.md) for the manual layout, dependency details,
 licensing and uninstall steps.
 
@@ -55,9 +57,9 @@ Total Commander also updates the plugin.
 ## Configuration
 
 The plugin works without any configuration and provides the default JAR/OSGi
-columns. To customize limits, add pattern rules or change the extraction
-fields, copy `wdx_libarchive.ini.sample` to `wdx_libarchive.ini` next to the
-plugin and restart Total Commander.
+columns plus the Java class file version. To customize limits, add pattern
+rules or change the extraction fields, copy `wdx_libarchive.ini.sample` to
+`wdx_libarchive.ini` next to the plugin and restart Total Commander.
 
 ## Compatibility and packaging
 
