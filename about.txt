@@ -1,58 +1,1 @@
-wdx_libarchive
-Read-only archive information for Total Commander
-
-WHAT IT IS
-  A WDX content plugin that shows what is inside an archive as columns.
-  It never creates or modifies an archive, never extracts files to disk and
-  never executes anything from inside an archive. Everything is read in
-  memory. Works with 32-bit and 64-bit Total Commander and Double Commander.
-
-MAIN COLUMNS
-  Format, compression filter, libarchive version
-  Guess: ARCHIVE zip / ARCHIVE tar+gzip / Regular file / Empty File
-  Entries, files, directories, total size, packed size, compression ratio
-  Newest and oldest entry, largest entry name and size
-  Encrypted, Scan complete
-  Entry list: all entry paths, as searchable full text (capped at 4 MiB)
-  ZPAQ: newest / previous / second-newest version and version count
-
-TEXT FROM INSIDE THE ARCHIVE (in memory)
-  Built-in JAR and OSGi columns:
-    Main-Class, Start-Class, Implementation-Version, Class-Path and count,
-    Spring Boot embedded library count and list,
-    OSGi Import-Package and Require-Bundle counts and lists
-  Optional rules can read any manifest key, Java properties value, regex
-  capture, entry count/size/date or first matching path from any archive.
-
-FORMATS
-  ZIP/JAR/WAR/EAR/APK/IPA/Office/EPUB, 7-Zip, RAR4 (including solid) and
-  RAR5, TAR with gzip/bzip2/xz/zstd/lz4, CAB, ISO, CPIO, RPM, XAR, ar/deb,
-  LHA, shar, mtree, WARC, and single compressed streams (gz, bz2, xz, zst,
-  lz4, compress). ZPAQ journals use a bundled public-domain decoder; the
-  content tag decides, so an empty or renamed .zpaq is classified by content.
-
-LIMITATIONS
-  Solid RAR4 archives list all entries but cannot provide text extraction.
-  RAR5 with a dictionary above 64 MiB is not read. Encrypted archives show
-  metadata where the headers are readable; text extraction is not possible.
-  Multi-volume archives: only the opened volume is read. WIM is classified
-  as a regular file (libarchive has no WIM reader).
-
-CONFIGURATION
-  Optional wdx_libarchive.ini next to the plugin: scan limits, pattern rules
-  and extract columns. Without it the plugin uses built-in defaults. Copy
-  wdx_libarchive.ini.sample to wdx_libarchive.ini and restart Total
-  Commander after editing.
-
-FILES
-  wdx_libarchive.wdx64 / wdx_libarchive.wdx   plugin binaries
-  64\ and 32\                                 runtime DLLs per bitness
-  USER_GUIDE.md                               columns, formats, INI reference
-  INSTALL.md                                  install, update, uninstall
-  THIRD-PARTY-NOTICES.md, licenses\           bundled components and terms
-  scripts\install.ps1                         combined install and -Update
-
-INSTALL
-  Open wdx_libarchive.zip inside Total Commander; pluginst.inf installs the
-  binary matching the running bitness into plugins\wdx\wdx_libarchive\.
-  Or unpack the ZIP and run scripts\install.ps1.
+wdx_libarchiveRead-only archive information for Total CommanderWHAT IT IS  A WDX content plugin that shows what is inside an archive as columns.  It never creates or modifies an archive, never extracts files to disk and  never executes anything from inside an archive. Everything is read in  memory. Works with 32-bit and 64-bit Total Commander and Double Commander.MAIN COLUMNS  Format, compression filter, libarchive version  Guess: ARCHIVE zip / ARCHIVE tar+gzip / Regular file / Empty File  Entries, files, directories, total size, packed size, compression ratio  Newest and oldest entry, largest entry name and size  Encrypted, Scan complete  Entry list: all entry paths, as searchable full text (capped at 4 MiB)  ZPAQ: newest / previous / second-newest version and version countTEXT FROM INSIDE THE ARCHIVE (in memory)  Built-in JAR and OSGi columns:    Main-Class, Start-Class, Implementation-Version, Class-Path and count,    Spring Boot embedded library count and list,    OSGi Import-Package and Require-Bundle counts and lists  Optional rules can read any manifest key, Java properties value, regex  capture, entry count/size/date or first matching path from any archive.FORMATS  ZIP/JAR/WAR/EAR/APK/IPA/Office/EPUB, 7-Zip, RAR4 (including solid) and  RAR5, TAR with gzip/bzip2/xz/zstd/lz4, CAB, ISO, CPIO, RPM, XAR, ar/deb,  LHA, shar, mtree, WARC, and single compressed streams (gz, bz2, xz, zst,  lz4, compress). ZPAQ journals use a bundled public-domain decoder; the  content tag decides, so an empty or renamed .zpaq is classified by content.LIMITATIONS  Solid RAR4 archives list all entries but cannot provide text extraction.  RAR5 with a dictionary above 64 MiB is not read. Encrypted archives show  metadata where the headers are readable; text extraction is not possible.  Multi-volume archives: only the opened volume is read. WIM is classified  as a regular file (libarchive has no WIM reader).CONFIGURATION  Optional wdx_libarchive.ini next to the plugin: scan limits, pattern rules  and extract columns. Without it the plugin uses built-in defaults. Copy  wdx_libarchive.ini.sample to wdx_libarchive.ini and restart Total  Commander after editing.FILES  wdx_libarchive.wdx64 / wdx_libarchive.wdx   plugin binaries  64\ and 32\                                 runtime DLLs per bitness  USER_GUIDE.md                               columns, formats, INI reference  INSTALL.md                                  install, update, uninstall  THIRD-PARTY-NOTICES.md, licenses\           bundled components and terms  scripts\install.ps1                         combined install and -UpdateINSTALL  Open wdx_libarchive.zip inside Total Commander; pluginst.inf installs the  binary matching the running bitness into plugins\wdx\wdx_libarchive\.  Or unpack the ZIP and run scripts\install.ps1.  WEBSITEhttps://tccfestuff.pages-perso.free.fr/wdx_libarchive/  
